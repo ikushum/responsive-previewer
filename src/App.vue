@@ -1,40 +1,33 @@
 <template>
   <div id="app">
-    <!-- Tab Navigation -->
-    <div class="tab-navigation">
-      <button
-        v-for="tab in tabs"
-        :key="tab.id"
-        :class="['tab-button', { active: activeTab === tab.id }]"
-        @click="activeTab = tab.id"
-      >
-        {{ tab.label }}
-      </button>
-    </div>
+    <AppBar
+      :page-types="pageTypes"
+      :current-device="currentDevice"
+      :active-page-type="activePageType"
+      @update:currentDevice="currentDevice = $event"
+      @update:activePageType="activePageType = $event"
+    />
 
-    <!-- Preview Panels -->
     <div class="preview-container">
-      <!-- Mobile Preview -->
-      <div class="preview-panel mobile-preview">
-        <div class="preview-label">Mobile Preview (375px)</div>
-        <div class="mobile-frame">
-          <GenericTemplate
-            :title="currentPageData.title"
-            :blocks="currentPageData.blocks"
-            :actions="currentPageData.actions"
-          />
-        </div>
-      </div>
-
-      <!-- Desktop Preview -->
-      <div class="preview-panel desktop-preview">
-        <div class="preview-label">Desktop Preview</div>
-        <div class="desktop-frame">
-          <GenericTemplate
-            :title="currentPageData.title"
-            :blocks="currentPageData.blocks"
-            :actions="currentPageData.actions"
-          />
+      <div class="preview-panel transition-all duration-500" :class="previewConfig[currentDevice].class">
+        <div class="preview-frame shadow-2xl">
+          <transition
+            mode="out-in"
+            enter-active-class="transition-all duration-500 ease-out"
+            leave-active-class="transition-all duration-250 ease-in"
+            enter-class="opacity-0 translate-y-2"
+            enter-to-class="opacity-100 translate-y-0"
+            leave-class="opacity-100 translate-y-0"
+            leave-to-class="opacity-0 -translate-y-2"
+          >
+            <GenericTemplate
+              v-if="currentPageData"
+              :key="activePageType"
+              :title="currentPageData.title"
+              :blocks="currentPageData.blocks"
+              :actions="currentPageData.actions"
+            />
+          </transition>
         </div>
       </div>
     </div>
@@ -42,17 +35,24 @@
 </template>
 
 <script>
+import SvgIcon from '@jamescoyle/vue-icon';
+import AppBar from './components/AppBar.vue';
 import GenericTemplate from './components/GenericTemplate.vue'
+import { mdiCellphone, mdiTablet, mdiLaptop } from '@mdi/js';
 
 export default {
   name: 'App',
   components: {
-    GenericTemplate
+    GenericTemplate,
+    SvgIcon,
+    AppBar
   },
   data() {
     return {
-      activeTab: 'program',
-      tabs: [
+      currentDevice: 'mobile',
+      breakpoints: {},
+      activePageType: 'program',
+      pageTypes: [
         { id: 'program', label: 'Program' },
         { id: 'event', label: 'Event' },
         { id: 'sales', label: 'Sales Page' }
@@ -133,9 +133,46 @@ export default {
       }
     }
   },
+  mounted() {
+    this.setBreakpoints();
+  },
   computed: {
+    previewConfig () {
+      return {
+        mobile: {
+          icon: mdiCellphone,
+          name: 'Mobile',
+          class: 'mobile-panel',
+          breakpoint: this.breakpoints.mobile,
+        },
+        tablet: {
+          icon: mdiTablet,
+          name: 'Tablet',
+          class: 'tablet-panel',
+          breakpoint: this.breakpoints.tablet,
+        },
+        laptop: {
+          icon: mdiLaptop,
+          name: 'Laptop',
+          class: 'laptop-panel',
+          breakpoint: this.breakpoints.laptop,
+        }
+      }
+    },
     currentPageData() {
-      return this.pageData[this.activeTab]
+      return this.pageData[this.activePageType]
+    }
+  },
+  methods: {
+    setBreakpoints() {
+      const getVar = (varName) => {
+        return getComputedStyle(document.documentElement).getPropertyValue(varName);
+      }
+      this.breakpoints = {
+        mobile: getVar('--breakpoint-mobile'),
+        tablet: getVar('--breakpoint-tablet'),
+        laptop: getVar('--breakpoint-laptop'),
+      }
     }
   }
 }
@@ -148,49 +185,40 @@ export default {
   height: 100vh;
 }
 
-/* Tab Navigation */
-.tab-navigation {
-  display: flex;
-  gap: 8px;
-  padding: 20px;
-  background-color: white;
-  border-bottom: 1px solid var(--color-border);
-}
-
-.tab-button {
-  padding: 10px 24px;
-  background-color: white;
-  border: 1px solid var(--color-border);
-  border-radius: 6px;
-  font-size: 14px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 0.2s;
-  color: var(--color-text);
-}
-
-.tab-button:hover {
-  background-color: #f9fafb;
-}
-
-.tab-button.active {
-  background-color: var(--color-primary);
-  color: white;
-  border-color: var(--color-primary);
-}
-
 /* Preview Container */
 .preview-container {
-  display: flex;
   flex: 1;
+  display: flex;
   overflow: hidden;
-  background-color: #f9fafb;
+  justify-content: center;
+  background-color: #474747;
+  /* Canvas grid */
+  background-image:
+    repeating-linear-gradient(
+      to right,
+      rgba(255, 255, 255, 0.04) 0,
+      rgba(255, 255, 255, 0.04) 1px,
+      transparent 1px,
+      transparent 10px
+    ),
+    repeating-linear-gradient(
+      to bottom,
+      rgba(255, 255, 255, 0.04) 0,
+      rgba(255, 255, 255, 0.04) 1px,
+      transparent 1px,
+      transparent 10px
+    );
 }
 
 .preview-panel {
   display: flex;
   flex-direction: column;
   padding: 24px;
+}
+
+.preview-frame {
+  border-radius: 20px;
+  overflow: hidden;
 }
 
 .preview-label {
@@ -202,35 +230,27 @@ export default {
   letter-spacing: 0.05em;
 }
 
-/* Mobile Preview */
-.mobile-preview {
-  width: 450px;
-  min-width: 450px;
-  border-right: 1px solid var(--color-border);
+.mobile-panel {
+  max-height: 840px;
 }
 
-.mobile-frame {
-  width: 375px;
-  height: 667px;
-  background-color: white;
-  border-radius: 20px;
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
-  overflow: hidden;
+@media (min-width: 450px) {
+  .mobile-panel {
+    width: var(--breakpoint-mobile);
+    min-width: var(--breakpoint-mobile);
+    max-height: 840px;
+  }
 }
 
-/* Desktop Preview */
-.desktop-preview {
-  flex: 1;
-  min-width: 0;
+.tablet-panel {
+  width: var(--breakpoint-tablet);
+  min-width: var(--breakpoint-tablet);
+  max-height: 1194px;
 }
 
-.desktop-frame {
-  width: 100%;
-  height: 100%;
-  min-width: 1200px;
-  background-color: white;
-  border-radius: 8px;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
-  overflow: hidden;
+.laptop-panel {
+  width: var(--breakpoint-laptop);
+  min-width: var(--breakpoint-laptop);
+  max-height: 800px;
 }
 </style>
