@@ -1,5 +1,5 @@
 <template>
-  <div class="app-bar bg-stone-900 text-gray-300 text-md">
+  <div class="app-bar bg-stone-900 text-gray-300 text-sm">
     <div class="relative inline-block text-left">
       <button
         ref="menuActivator"
@@ -8,14 +8,14 @@
       >
         {{ pageTypes.find(pageType => pageType.id === activePageType).label }}
 
-          <div class="transition duration-300" :class="isMenuOpen ? 'rotate-180' : 'rotate-0'">
-            <SvgIcon
-              type="mdi"
-              size="20"
-              :path="icons.mdiMenuDown"
-            ></SvgIcon>
-          </div>
-        </button>
+        <div class="transition duration-300" :class="isMenuOpen ? 'rotate-180' : 'rotate-0'">
+          <SvgIcon
+            type="mdi"
+            size="20"
+            :path="icons.mdiMenuDown"
+          ></SvgIcon>
+        </div>
+      </button>
 
       <!-- Dropdown Menu -->
       <transition
@@ -33,8 +33,8 @@
           <a
             v-for="pageType in pageTypes"
             :key="pageType.id"
-            :class="{'bg-zinc-700 text-white': activePageType === pageType.id}"
-            class="cursor-pointer hover:text-white block px-4 py-2 text-md transition"
+            :class="{'bg-zinc-800 text-white': activePageType === pageType.id}"
+            class="cursor-pointer hover:text-white block px-4 py-2 text-sm transition"
             @click="$emit('update:activePageType', pageType.id)"
           >
             {{ pageType.label }}
@@ -56,7 +56,7 @@
         class="flex items-center relative group inline-block"
       >
         <button
-          class="mx-1 text-gray-500 transition delay-150 duration-300 ease-in-out hover:scale-125"
+          class="mx-2 text-gray-500 transition delay-150 duration-300 ease-in-out hover:scale-125"
           :class="{ 'text-white': currentDevice === device.type }"
           @click="$emit('update:currentDevice', device.type)"
         >
@@ -77,7 +77,7 @@
 
 <script>
 import SvgIcon from '@jamescoyle/vue-icon';
-import { mdiMenuDown, mdiCellphone, mdiTablet, mdiLaptop } from '@mdi/js';
+import { mdiMenuDown, mdiCellphone, mdiLaptop } from '@mdi/js';
 
 export default {
   name: 'AppBar',
@@ -109,11 +109,6 @@ export default {
           type: 'mobile',
           icon: mdiCellphone,
           name: 'Mobile',
-        },
-        {
-          type: 'tablet',
-          icon: mdiTablet,
-          name: 'Tablet',
         },
         {
           type: 'laptop',

@@ -1,8 +1,8 @@
 <template>
   <div class="generic-template">
     <!-- Toolbar -->
-    <div class="toolbar">
-      <button class="back-button">
+    <div class="toolbar shadow-xl">
+      <button v-if="isMobile" class="back-button">
         <svg
           xmlns="http://www.w3.org/2000/svg"
           width="24"
@@ -15,8 +15,10 @@
           <path d="M19 12H5M12 19l-7-7 7-7" />
         </svg>
       </button>
+
       <h1 class="page-title">{{ title }}</h1>
-      <button class="bookmark-button" @click="toggleBookmark">
+
+      <button v-if="isMobile" class="bookmark-button" @click="toggleBookmark">
         <svg
           xmlns="http://www.w3.org/2000/svg"
           width="24"
@@ -29,45 +31,192 @@
           <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
         </svg>
       </button>
+
+      <template v-if="!isMobile">
+        <div v-for="(action, index) in actions" :key="index" class="action-item">
+          <button v-if="!isPurchased" class="bg-primary text-white text-xs px-4 py-2 rounded-lg mr-2" @click="scrollToCTA">
+            {{ action.button_text }}
+          </button>
+        </div>
+      </template>
     </div>
 
     <!-- Content/Blocks -->
-    <div class="content-area">
-      <div v-for="(block, index) in blocks" :key="index" class="block">
+    <div class="content-area" :class="{'mobile': isMobile}">
+      <div v-if="!isMobile" class="flex items-center mb-1 container">
+        <button class="back-button">
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+          >
+            <path d="M19 12H5M12 19l-7-7 7-7" />
+          </svg>
+        </button>
+
+        <div class="text-sm">Back</div>
+
+        <button class="bookmark-button ml-auto mr-2" @click="toggleBookmark">
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            :fill="isBookmarked ? 'currentColor' : 'none'"
+            stroke="currentColor"
+            stroke-width="2"
+          >
+            <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
+          </svg>
+        </button>
+      </div>
+
+      <div v-for="(block, index) in heroBlock" :key="index" class="block" :class="{'container': !isMobile}">
         <!-- Hero Block -->
-        <div v-if="block.type === 'hero'" class="hero-block">
-          <img :src="block.imageUrl" :alt="'Hero image'" />
+        <div class="hero-block">
+          <img :src="block.imageUrl" :alt="'Hero image'" :class="{'mobile': isMobile}" />
+        </div>
+      </div>
+
+      <div class="grid grid-cols-4" :class="{'container mt-5': !isMobile}">
+        <div :class="isMobile ? 'col-span-4' : 'col-span-3 mr-10'">
+          <div v-for="(block, index) in otherBlocks" :key="index" class="block" >
+            <!-- Text Block -->
+            <div
+              v-if="block.type === 'text'"
+              class="text-block"
+              v-html="block.content"
+            ></div>
+
+            <!-- Video Block -->
+            <div v-else-if="block.type === 'video'" class="video-block">
+              <iframe
+                :src="block.embedUrl"
+                frameborder="0"
+                :class="{'mobile': isMobile}"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                allowfullscreen
+              ></iframe>
+            </div>
+          </div>
         </div>
 
-        <!-- Text Block -->
-        <div
-          v-else-if="block.type === 'text'"
-          class="text-block"
-          v-html="block.content"
-        ></div>
+        <div v-if="!isMobile" class="col-span-1">
+          <div ref="stickyCtaContainer" class="sticky-cta-container pt-7 p-10 rounded-2xl">
+            <transition
+              mode="out-in"
+              enter-active-class="transition-all duration-500 ease-out"
+              leave-active-class="transition-all duration-250 ease-in"
+              enter-class="opacity-0"
+              enter-to-class="opacity-100"
+              leave-class="opacity-100"
+              leave-to-class="opacity-0"
+            >
+              <template v-if="!isPurchased">
+                <div>
+                  <h1 class="text-xl text-center font-bold mb-2">
+                    {{ title }}
+                  </h1>
 
-        <!-- Video Block -->
-        <div v-else-if="block.type === 'video'" class="video-block">
-          <iframe
-            :src="block.embedUrl"
-            frameborder="0"
-            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-            allowfullscreen
-          ></iframe>
+                  <div v-for="(action, index) in actions" :key="index" class="mt-10">
+                    <p
+                      v-if="!isPurchased && action.pricing_text" 
+                      class="text-primary text-center font-bold text-sm mb-2"
+                    >
+                      {{ action.pricing_text }}
+                    </p>
+
+                    <button
+                      class="bg-primary text-white text-sm w-full py-3 rounded-lg hover:opacity-80"
+                      @click="handleAction(action)"
+                    >
+                      {{ action.button_text }}
+                    </button>
+                  </div>
+                </div>
+              </template>
+
+              <template v-else>
+                <div v-for="(action, index) in actions" :key="index"  class="flex flex-col items-center w-full">
+                  <div class="bg-primary mx-auto text-white font-bold text-sm px-3 py-2 rounded-full">
+                    ✓ 
+                  </div>
+
+                  <div class="font-bold mb-6 my-1">
+                    {{ action.post_join_text }}
+                  </div>
+
+                  <p
+                    class="text-gray-500 text-center hover:opacity-80 text-xs mb-2"
+                  >
+                  You can undo this action.
+                  </p>
+
+                  <button
+                    :class="isPurchased ? 'text-primary bg-blue-100 font-bold' : 'bg-primary  text-white'"
+                    class="text-cen text-sm w-full py-3 rounded-xl"
+                    @click="handleAction(action)"
+                  >
+                    ↺ Undo
+                  </button>
+                </div>
+              </template>
+            </transition>
+          </div>
         </div>
       </div>
     </div>
 
-    <!-- Actions/CTA -->
-    <div class="actions-section">
-      <div v-for="(action, index) in actions" :key="index" class="action-item">
-        <p v-if="action.pricing_text && !isPurchased" class="pricing-text">
-          {{ action.pricing_text }}
-        </p>
-        <button class="cta-button" @click="handleAction(action)">
-          {{ isPurchased ? action.post_join_text : action.button_text }}
-        </button>
-      </div>
+    <div v-if="isMobile" class="actions-section">
+      <transition
+        mode="out-in"
+        enter-active-class="transition-all duration-500 ease-out"
+        leave-active-class="transition-all duration-250 ease-in"
+        enter-class="opacity-0"
+        enter-to-class="opacity-100"
+        leave-class="opacity-100"
+        leave-to-class="opacity-0"
+      >
+        <div v-if="!isPurchased" key="not purchased">
+          <div v-for="(action, index) in actions" :key="index" class="action-item">
+            <p
+              v-if="action.pricing_text"
+              class="text-primary font-bold mb-2"
+            >
+              {{ action.pricing_text }}
+            </p>
+
+            <button
+              class="border-primary bg-primary text-white w-full py-3 font-bold rounded-lg hover:opacity-80"
+              @click="handleAction(action)"
+            >
+              {{ action.button_text }}
+            </button>
+          </div>
+        </div>
+
+        <div v-else key="purchased">
+          <div v-for="(action, index) in actions" :key="index" class="action-item">
+            <p
+              v-if="action.post_join_text"
+              class="text-primary font-bold mb-2"
+            >
+              ✓ {{  action.post_join_text  }}
+            </p>
+
+            <button
+              class="text-primary bg-blue-100 font-bold w-full py-3 font-bold rounded-lg hover:opacity-80"
+              @click="handleAction(action)"
+            >
+              ↺ Undo
+            </button>
+          </div>
+        </div>
+      </transition>
     </div>
   </div>
 </template>
@@ -88,6 +237,10 @@ export default {
       type: Array,
       default: () => [],
     },
+    isMobile: {
+      type: Boolean,
+      default: false,
+    },
   },
   data() {
     return {
@@ -100,8 +253,14 @@ export default {
       // Create a unique key based on the page title
       return `page_${this.title.replace(/\s+/g, "_").toLowerCase()}`;
     },
+    heroBlock() {
+      return this.blocks.filter(block => block.type === 'hero');
+    },
+    otherBlocks() {
+      return this.blocks.filter(block => block.type !== 'hero');
+    },
   },
-  mounted() {
+  beforeMount() {
     this.loadState();
   },
   watch: {
@@ -135,9 +294,12 @@ export default {
       this.isBookmarked = !this.isBookmarked;
       this.saveState();
     },
-    handleAction(action) {
+    handleAction() {
       this.isPurchased = !this.isPurchased;
       this.saveState();
+    },
+    scrollToCTA() {
+      this.$refs.stickyCtaContainer.scrollIntoView({ behavior: 'smooth' });
     },
   },
 };
@@ -149,6 +311,12 @@ export default {
   flex-direction: column;
   height: 100%;
   background-color: var(--color-bg);
+}
+
+.container {
+  margin-left: auto;
+  margin-right: auto;
+  max-width: 1000px;
 }
 
 /* Toolbar */
@@ -189,6 +357,10 @@ export default {
   -webkit-overflow-scrolling: touch;
 }
 
+.content-area:not(.mobile) {
+  padding: 24px;
+}
+
 .block {
   margin-bottom: 16px;
 }
@@ -197,6 +369,14 @@ export default {
   width: 100%;
   height: auto;
   display: block;
+}
+
+.hero-block img:not(.mobile) {
+  width: 100%;
+  max-height: 500px;
+  object-fit: cover;
+  border-radius: 20px;
+  object-position: top;
 }
 
 .text-block {
@@ -243,15 +423,20 @@ export default {
   border-radius: 8px;
 }
 
+.video-block iframe:not(.mobile) {
+  height: 300px;
+  border-radius: 20px;
+}
+
 /* Actions Section */
 .actions-section {
-  height: 80px;
   padding: 12px 16px;
   background-color: var(--color-bg);
   border-top: 1px solid var(--color-border);
   display: flex;
   flex-direction: column;
   justify-content: center;
+  box-shadow: rgba(0, 0, 0, 0.15) 0px -15px 10px -10px;
 }
 
 .action-item {
@@ -264,20 +449,19 @@ export default {
   margin-bottom: 8px;
 }
 
-.cta-button {
-  width: 100%;
-  padding: 14px;
-  background-color: var(--color-primary);
-  color: white;
-  border: none;
-  border-radius: 8px;
-  font-size: 16px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: transform 0.2s ease, opacity 0.2s ease;
+.sticky-cta-container {
+  top: 0;
+  /* display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 220px; */
+  position: sticky;
+  align-self: start;
+  background-color: var(--color-bg);
+  box-shadow: rgba(0, 0, 0, 0.24) 0px 3px 8px;
 }
 
-.cta-button:active {
-  transform: scale(0.98);
+.sticky-cta-container h1 {
+  line-height: 25px;
 }
 </style>

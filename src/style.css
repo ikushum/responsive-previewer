@@ -5,7 +5,6 @@
 :root {
   --breakpoint: initial;
   --breakpoint-mobile: 450px;
-  --breakpoint-tablet: 834px;
   --breakpoint-laptop: 1280px;
 
   --color-primary: #2563eb;
